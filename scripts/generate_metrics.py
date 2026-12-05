@@ -407,195 +407,61 @@ def _build_week_columns(
     return columns[-max_weeks:]
 
 
+
 def render_activity_svg(metrics: ProfileMetrics, theme_name: str) -> str:
-    """Render a clean, GitHub-compatible activity dashboard SVG for a theme."""
+    """Isometric contribution city and language composition. Heights encode GitHub intensity levels."""
     t = THEMES[theme_name]
-    font_sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
-
-    # KPI values
-    kpis = [
-        ("PUBLIC REPOS", str(metrics.public_repos), f"{metrics.non_fork_repos} non-fork"),
-        ("STARS EARNED", f"{metrics.total_stars:,}", "public repos"),
-        ("CONTRIBUTIONS", f"{metrics.total_contributions:,}", "last 12 months"),
-    ]
-
-    kpi_svg_parts: list[str] = []
-    kpi_start_x = 684
-    kpi_w = 152
-    kpi_gap = 14
-    for idx, (label, val, sub) in enumerate(kpis):
-        x = kpi_start_x + idx * (kpi_w + kpi_gap)
-        kpi_svg_parts.append(
-            f'<rect x="{x}" y="22" width="{kpi_w}" height="62" rx="10" '
-            f'fill="{t["tile_bg"]}" stroke="{t["tile_border"]}" stroke-width="1"/>'
-            f'<text x="{x + 14}" y="40" fill="{t["text_muted"]}" font-family="{font_sans}" '
-            f'font-size="10" font-weight="700" letter-spacing="0.8">{html.escape(label)}</text>'
-            f'<text x="{x + 14}" y="66" fill="{t["text_primary"]}" font-family="{font_sans}" '
-            f'font-size="22" font-weight="700">{html.escape(val)}</text>'
-            f'<text x="{x + kpi_w - 12}" y="65" text-anchor="end" fill="{t["text_muted"]}" '
-            f'font-family="{font_sans}" font-size="10.5">{html.escape(sub)}</text>'
-        )
-
-    # Contribution calendar
-    columns = _build_week_columns(metrics.calendar_days, max_weeks=53)
-    cal_x = 68
-    cal_y = 156
-    cell = 10.5
-    gap = 3.0
-    step = cell + gap
-
-    month_labels: list[str] = []
-    last_label_col = -4
-    last_month = None
-    for col_idx, col in enumerate(columns):
-        days_in_col = [c[0] for c in col if c is not None]
-        if not days_in_col:
-            continue
-        # Use the end of the week for col 0 if it starts near month-end so a 1-day stub doesn't hide the next month.
-        ref_day = days_in_col[-1] if col_idx == 0 and days_in_col[0].day > 25 else days_in_col[0]
-        if ref_day.month != last_month and (col_idx - last_label_col) >= 3:
-            mx = cal_x + col_idx * step
-            month_labels.append(
-                f'<text x="{mx:.1f}" y="145" fill="{t["text_muted"]}" '
-                f'font-family="{font_sans}" font-size="10.5">{ref_day.strftime("%b")}</text>'
-            )
-            last_label_col = col_idx
-            last_month = ref_day.month
-        elif ref_day.month != last_month:
-            last_month = ref_day.month
-
-    day_labels = [(1, "Mon"), (3, "Wed"), (5, "Fri")]
-    day_label_svg = "".join(
-        f'<text x="36" y="{cal_y + row * step + 8.5:.1f}" fill="{t["text_muted"]}" '
-        f'font-family="{font_sans}" font-size="10">{label}</text>'
-        for row, label in day_labels
-    )
-
-    cells_svg: list[str] = []
-    for col_idx, col in enumerate(columns):
-        cx = cal_x + col_idx * step
-        for row_idx, item in enumerate(col):
-            if item is None:
-                continue
-            d, lvl = item
-            cy = cal_y + row_idx * step
-            fill = t["levels"][lvl]
-            cells_svg.append(
-                f'<rect x="{cx:.1f}" y="{cy:.1f}" width="{cell}" height="{cell}" rx="2.2" '
-                f'fill="{fill}"><title>{d.isoformat()}: level {lvl}</title></rect>'
-            )
-
-    cal_right_x = cal_x + max(len(columns), 1) * step - gap
-    legend_x = cal_right_x - (5 * 13 - 3) - 34
-    legend_svg = [
-        f'<text x="{legend_x - 8:.1f}" y="269" text-anchor="end" fill="{t["text_muted"]}" '
-        f'font-family="{font_sans}" font-size="10.5">Less</text>'
-    ]
-    for idx, lvl_color in enumerate(t["levels"]):
-        lx = legend_x + idx * 13
-        legend_svg.append(
-            f'<rect x="{lx:.1f}" y="260" width="10" height="10" rx="2" fill="{lvl_color}"/>'
-        )
-    legend_svg.append(
-        f'<text x="{legend_x + 5 * 13 + 4:.1f}" y="269" fill="{t["text_muted"]}" '
-        f'font-family="{font_sans}" font-size="10.5">More</text>'
-    )
-
-    # Language breakdown
-    lang_x = 834
-    bar_w = 330
-    bar_y = 144
-    bar_segments: list[str] = []
-    lang_rows: list[str] = []
-
-    if metrics.languages:
-        cursor_x = float(lang_x)
-        for idx, (name, _val, pct) in enumerate(metrics.languages):
-            color = LANGUAGE_COLORS.get(name, "#8b949e")
-            seg_w = (
-                (lang_x + bar_w - cursor_x)
-                if idx == len(metrics.languages) - 1
-                else max(2.0, bar_w * (pct / 100.0))
-            )
-            bar_segments.append(
-                f'<rect x="{cursor_x:.2f}" y="{bar_y}" width="{seg_w:.2f}" height="10" fill="{color}"/>'
-            )
-            cursor_x += seg_w
-
-            ry = 178 + idx * 19
-            lang_rows.append(
-                f'<circle cx="{lang_x + 5}" cy="{ry - 3.5}" r="4.5" fill="{color}"/>'
-                f'<text x="{lang_x + 17}" y="{ry}" fill="{t["text_primary"]}" '
-                f'font-family="{font_sans}" font-size="12" font-weight="500">{html.escape(name)}</text>'
-                f'<text x="{lang_x + bar_w}" y="{ry}" text-anchor="end" fill="{t["text_secondary"]}" '
-                f'font-family="{font_sans}" font-size="12" font-weight="600">{pct:.1f}%</text>'
-            )
-    else:
-        lang_rows.append(
-            f'<text x="{lang_x}" y="178" fill="{t["text_muted"]}" '
-            f'font-family="{font_sans}" font-size="12">No language data available yet.</text>'
-        )
-
-    lang_caption = (
-        "LANGUAGES · PUBLIC NON-FORK REPOS"
-        if metrics.language_unit == "bytes"
-        else "PRIMARY LANGUAGES · NON-FORK REPOS"
-    )
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="activity-{theme_name}-title activity-{theme_name}-desc">
-  <title id="activity-{theme_name}-title">@{html.escape(metrics.username)} GitHub Activity Dashboard</title>
-  <desc id="activity-{theme_name}-desc">{metrics.public_repos} public repositories, {metrics.total_stars} stars, and {metrics.total_contributions} contributions in the last 12 months.</desc>
-  <defs>
-    <clipPath id="activity-card-clip-{theme_name}">
-      <rect x="1" y="1" width="1198" height="318" rx="14"/>
-    </clipPath>
-    <clipPath id="lang-bar-clip-{theme_name}">
-      <rect x="{lang_x}" y="{bar_y}" width="{bar_w}" height="10" rx="5"/>
-    </clipPath>
-    <linearGradient id="activity-bg-{theme_name}" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="{t["bg_start"]}"/>
-      <stop offset="100%" stop-color="{t["bg_end"]}"/>
-    </linearGradient>
-  </defs>
-
-  <g clip-path="url(#activity-card-clip-{theme_name})">
-    <rect x="0" y="0" width="1200" height="320" fill="url(#activity-bg-{theme_name})"/>
-  </g>
-  <rect x="1" y="1" width="1198" height="318" rx="14" fill="none" stroke="{t["border"]}" stroke-width="1.5"/>
-
-  <!-- Header -->
-  <text x="36" y="42" fill="{t["accent"]}" font-family="{font_sans}" font-size="12" font-weight="700" letter-spacing="1.1">DEVELOPMENT ACTIVITY / @{html.escape(metrics.username)}</text>
-  <text x="36" y="72" fill="{t["text_primary"]}" font-family="{font_sans}" font-size="22" font-weight="700">Contribution Calendar &amp; Language Footprint</text>
-
-  {''.join(kpi_svg_parts)}
-
-  <line x1="36" y1="100" x2="1164" y2="100" stroke="{t["divider"]}" stroke-width="1"/>
-
-  <!-- Left panel: Contribution heatmap -->
-  <text x="36" y="124" fill="{t["text_secondary"]}" font-family="{font_sans}" font-size="11" font-weight="700" letter-spacing="0.8">52-WEEK CONTRIBUTION HEATMAP</text>
-  {''.join(month_labels)}
-  {day_label_svg}
-  {''.join(cells_svg)}
-  <text x="{cal_x}" y="269" fill="{t["text_muted"]}" font-family="{font_sans}" font-size="10.5">{metrics.total_contributions:,} contributions across the last 12 months</text>
-  {''.join(legend_svg)}
-
-  <!-- Vertical divider -->
-  <line x1="808" y1="114" x2="808" y2="274" stroke="{t["divider"]}" stroke-width="1"/>
-
-  <!-- Right panel: Languages -->
-  <text x="{lang_x}" y="124" fill="{t["text_secondary"]}" font-family="{font_sans}" font-size="11" font-weight="700" letter-spacing="0.8">{lang_caption}</text>
-  <rect x="{lang_x}" y="{bar_y}" width="{bar_w}" height="10" rx="5" fill="{t["bar_bg"]}"/>
-  <g clip-path="url(#lang-bar-clip-{theme_name})">
-    {''.join(bar_segments)}
-  </g>
-  {''.join(lang_rows)}
-
-  <!-- Footer -->
-  <line x1="36" y1="286" x2="1164" y2="286" stroke="{t["divider"]}" stroke-width="1"/>
-  <text x="36" y="305" fill="{t["text_muted"]}" font-family="{font_sans}" font-size="10.5">Generated automatically via GitHub API &#183; Scheduled refresh twice weekly</text>
-  <text x="1164" y="305" text-anchor="end" fill="{t["text_muted"]}" font-family="{font_sans}" font-size="10.5">Updated {html.escape(metrics.updated_utc)} UTC</text>
-</svg>
-"""
+    dark = theme_name == "dark"
+    top = ["#30363d", "#216e39", "#2da44e", "#56d364", "#7ee787"] if dark else ["#e2e8ef", "#9be9a8", "#40c463", "#30a14e", "#216e39"]
+    left = ["#21262d", "#0e4429", "#116329", "#238636", "#2da44e"] if dark else ["#c5ced8", "#6abe7b", "#259e45", "#24853d", "#124b29"]
+    right = ["#161b22", "#0c3621", "#0e4429", "#196c2e", "#238636"] if dark else ["#d3dae2", "#7ed88e", "#32b154", "#258d42", "#195d31"]
+    p = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" width="900" height="340" role="img" aria-labelledby="title desc">']
+    p.append('<title id="title">GitHub contribution city and languages</title>')
+    p.append(f'<desc id="desc">{metrics.total_contributions:,} contributions in the last year; building height represents activity intensity, not exact count. Languages are a repository composition metric.</desc>')
+    def rect(x,y,w,h,fill,rx=0):
+        p.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" rx="{rx}" fill="{fill}"/>')
+    def text(x,y,value,size=12,color=None,bold=False,anchor="start"):
+        p.append(f'<text x="{x}" y="{y}" font-family="Arial, Helvetica, sans-serif" font-size="{size}" font-weight="{700 if bold else 400}" text-anchor="{anchor}" fill="{color or t["text_primary"]}">{html.escape(str(value))}</text>')
+    def polygon(points,fill):
+        p.append(f'<polygon points="' + " ".join(f"{x:.2f},{y:.2f}" for x,y in points) + f'" fill="{fill}"/>')
+    rect(0,0,900,340,t["bg_start"],14)
+    p.append(f'<rect x="0.75" y="0.75" width="898.5" height="338.5" rx="14" fill="none" stroke="{t["border"]}"/>')
+    text(24,28,"DEVELOPMENT ACTIVITY",10,t["accent"],True)
+    text(24,55,"Contribution city",24,bold=True)
+    text(620,30,f"{metrics.public_repos} public repos",12,t["text_secondary"],False,"end")
+    text(876,30,f"{metrics.total_contributions:,} contributions",14,t["text_primary"],True,"end")
+    text(24,76,"Last 12 months · height = contribution intensity",11,t["text_secondary"])
+    p.append(f'<path d="M24 90 H876 M630 102 V295 M24 307 H876" stroke="{t["border"]}" stroke-width="1" fill="none"/>')
+    cols = _build_week_columns(metrics.calendar_days)
+    cells = [(i,j,day,level) for i,col in enumerate(cols) for j,c in enumerate(col) if c is not None for day,level in [c]]
+    for i,j,day,level in sorted(cells,key=lambda c:c[0]*2.35+c[1]*5.3):
+        x,y=100+i*9.8-j*10.2,117+i*2.35+j*5.3
+        h=[2,8,16,27,40][level]
+        a=(x,y-h); b=(x+9.0,y+2.15-h); c=(x-0.35,y+7.0-h); d=(x-9.35,y+4.85-h)
+        p.append(f'<g><title>{day.isoformat()}: activity level {level}/4</title>')
+        polygon([d,c,(c[0],c[1]+h),(d[0],d[1]+h)],left[level])
+        polygon([b,c,(c[0],c[1]+h),(b[0],b[1]+h)],right[level])
+        polygon([a,b,c,d],top[level])
+        p.append('</g>')
+    if not cells:
+        text(24,160,"Contribution calendar unavailable",14,t["text_secondary"])
+    text(24,290,"Less",10,t["text_secondary"])
+    for i,col in enumerate(top): rect(52+i*14,280,11,11,col,2)
+    text(127,290,"More",10,t["text_secondary"])
+    text(608,290,"Each tile = one day",10,t["text_secondary"],False,"end")
+    text(650,112,"Language footprint",16,bold=True)
+    text(650,130,"Code bytes" if metrics.language_unit=="bytes" else "Primary languages by repo",11,t["text_secondary"])
+    for i,(name,_,pct) in enumerate(metrics.languages[:6]):
+        y=151+i*25
+        color=LANGUAGE_COLORS.get(name,"#8b949e")
+        text(650,y,name,11)
+        text(876,y,f"{pct:.1f}%",11,t["text_secondary"],False,"end")
+        rect(650,y+5,226,5,t["bar_bg"],2)
+        rect(650,y+5,max(0,min(226,226*pct/100)),5,color,2)
+    if not metrics.languages: text(650,161,"No data available",11,t["text_secondary"])
+    text(24,326,"GitHub API · Public, non-fork repository language data",10,t["text_secondary"])
+    text(876,326,f"Updated {metrics.updated_utc} UTC",10,t["text_secondary"],False,"end")
+    return "".join(p)+"</svg>\n"
 
 
 def collect_metrics(username: str, use_mock: bool = False) -> ProfileMetrics:
