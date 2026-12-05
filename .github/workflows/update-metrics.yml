@@ -1,0 +1,42 @@
+name: Refresh profile metrics
+
+on:
+  schedule:
+    # Twice weekly: Mondays and Thursdays at 04:17 UTC
+    - cron: "17 4 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-metrics:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out profile repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate activity dashboard SVGs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python scripts/generate_metrics.py \
+            --username "${{ github.repository_owner }}" \
+            --output-dir assets
+
+      - name: Commit updated assets if changed
+        run: |
+          if git diff --quiet -- assets/activity-dark.svg assets/activity-light.svg; then
+            echo "No activity dashboard changes detected."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/activity-dark.svg assets/activity-light.svg
+          git commit -m "chore: refresh GitHub activity metrics"
+          git push

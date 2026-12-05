@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" width="1200" height="250" role="img" aria-labelledby="header-dark-title header-dark-desc">
+  <title id="header-dark-title">Nukala Devi Sai Ganesh — Engineering Portfolio</title>
+  <desc id="header-dark-desc">Software Engineering, AI Systems, and Distributed Infrastructure — IIT Bhilai Computer Science Class of 2027</desc>
+  <defs>
+    <clipPath id="card-clip-dark">
+      <rect x="1" y="1" width="1198" height="248" rx="14"/>
+    </clipPath>
+    <linearGradient id="bg-grad-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#0b0f15"/>
+    </linearGradient>
+    <radialGradient id="glow-dark" cx="88%" cy="48%" r="34%">
+      <stop offset="0%" stop-color="#58a6ff" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#58a6ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g clip-path="url(#card-clip-dark)">
+    <rect x="0" y="0" width="1200" height="250" fill="url(#bg-grad-dark)"/>
+    <rect x="0" y="0" width="1200" height="250" fill="url(#glow-dark)"/>
+    <!-- Left accent rail -->
+    <rect x="0" y="0" width="7" height="250" fill="#58a6ff"/>
+  </g>
+
+  <!-- Card border -->
+  <rect x="1" y="1" width="1198" height="248" rx="14" fill="none" stroke="#30363d" stroke-width="1.5"/>
+
+  <!-- Typography -->
+  <text x="44" y="54" fill="#58a6ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2">ENGINEERING PORTFOLIO / @gnshx</text>
+
+  <text x="44" y="114" fill="#f0f6fc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="-0.8">Nukala Devi Sai Ganesh</text>
+
+  <text x="44" y="152" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="400">Software Engineering &#183; AI Systems &#183; Distributed Infrastructure</text>
+
+  <text x="44" y="206" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" letter-spacing="0.9">IIT BHILAI / COMPUTER SCIENCE / CLASS OF 2027</text>
+
+  <!-- Minimalist distributed systems topology graphic -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Orthogonal routing lines -->
+    <path d="M 1030 68 L 1049 68 L 1049 152 L 1030 152" stroke="#3b6ea5" stroke-width="1.8"/>
+    <line x1="1049" y1="110" x2="1068" y2="110" stroke="#3b6ea5" stroke-width="1.8"/>
+    <line x1="1085" y1="127" x2="1085" y2="178" stroke="#3b6ea5" stroke-width="1.8"/>
+    <path d="M 1102 110 L 1121 110 L 1121 152 L 1140 152" stroke="#3b6ea5" stroke-width="1.8"/>
+
+    <!-- Nodes -->
+    <rect x="996" y="51" width="34" height="34" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+    <rect x="996" y="135" width="34" height="34" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+    <rect x="1068" y="93" width="34" height="34" rx="8" fill="#161b22" stroke="#388bfd" stroke-opacity="0.55" stroke-width="1.5"/>
+    <rect x="1068" y="178" width="34" height="34" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+    <rect x="1140" y="135" width="34" height="34" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+
+    <!-- Subtle hub indicator -->
+    <circle cx="1085" cy="110" r="3.2" fill="#58a6ff" opacity="0.85"/>
+  </g>
+</svg>
