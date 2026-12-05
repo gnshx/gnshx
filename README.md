@@ -1,81 +1,68 @@
+<h1 align="center">Nukala Devi Sai Ganesh</h1>
+<p align="center"><strong>Software Engineering · AI Systems · Distributed Infrastructure</strong><br>IIT Bhilai · Computer Science &amp; Engineering · Class of 2027</p>
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/header-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/header-light.svg">
-    <img src="./assets/header-dark.svg" alt="Nukala Devi Sai Ganesh — Software Engineering, AI Systems and Distributed Infrastructure — IIT Bhilai CSE 2027" width="100%">
-  </picture>
+  <a href="https://github.com/gnshx/portfolio">Portfolio</a> ·
+  <a href="https://www.linkedin.com/in/devi-sai-ganesh-nukala-186a45365/">LinkedIn</a> ·
+  <a href="https://www.kaggle.com/nukaladevisaiganesh">Kaggle</a> ·
+  <a href="https://github.com/gnshx?tab=repositories">Repositories</a>
 </p>
 
-I build software designed to be **reliable under failure, measurable in evaluation, and useful in practice**. I'm a Computer Science undergraduate at IIT Bhilai (Class of 2027), working across backend systems, applied ML, and autonomous AI agents.
-
-[LinkedIn](https://www.linkedin.com/in/devi-sai-ganesh-nukala-186a45365/) · [Portfolio](https://github.com/gnshx/portfolio) · [Kaggle](https://www.kaggle.com/nukaladevisaiganesh) · [All repositories](https://github.com/gnshx?tab=repositories)
-
-## Selected engineering work
-
-| Project | Engineering focus | Documented evidence |
-| :--- | :--- | :--- |
-| **[FairLab](https://github.com/gnshx/FAIR-LAB)** | Concurrent reservations, fairness-aware scheduling, transactional outbox, WebSockets | 84 workstations; Gini **0.6573 → 0.0215** in a 50-seed contention simulation |
-| **[FeedbackRAG](https://github.com/gnshx/Agentic-RAG-with-Multilevel-Feedback)** | Adaptive retrieval, evidence verification, learned escalation, multi-hop QA | 500-question simulated evaluation; neural evaluation and ablations documented in the report |
-| **[Entity Resolution](https://github.com/gnshx/amazon-ml-2026)** | Memory-bounded retrieval, candidate blocking, bipartite matching | 1.73M query records against 8.47M reference entities; reported leaderboard F0.5 **0.310 → 0.745** |
-| **[RepoMedic](https://github.com/gnshx/Nebius-x-NVIDIA-Global-AI-Hackathon)** | Autonomous software repair, isolated test execution, GitHub integration | **241/241** tests passed in a documented repair case |
-| **[Warrant](https://github.com/gnshx/Amazon-Developer-Hackathon)** | MCP, action-bound approvals, idempotency, compensating transactions | **66** documented passing tests; **11/11** adversarial scenarios passed; provider simulations disclosed |
-| **[CodePulse](https://github.com/gnshx/CodePulse)** | Event-driven synchronization, background jobs, persisted analytics, Redis caching | End-to-end competitive programming intelligence platform |
-
-<sub>Results are scoped to the linked repository documentation; simulation results, test runs, and competition scores are not production usage or final rankings.</sub>
-
-<details>
-<summary><b>Explore more engineering projects</b></summary>
-
-| Systems and product engineering | AI and machine learning |
-| :--- | :--- |
-| [Go Load Balancer](https://github.com/gnshx/load-balancer) — adaptive HTTP/WebSocket routing | **Gemma Developer Agent** *(private repo)* — coding-agent research |
-| [Resumable Conversation](https://github.com/gnshx/Caygnus-Product-Engineering-Challenge) — durable SSE and reconnection | [Enveda CASMI](https://github.com/gnshx/Enveda-CASMI-2026---Molecule-ID-From-Mass-Spectra) — mass-spectrum identification |
-| **OpenAtlas** *(private repo)* — local-first knowledge platform | [Table Retrieval](https://github.com/gnshx/tables-retrival-rag) — hybrid retrieval, 84.0% mean F1 on project benchmark |
-| [Counselling Tutor](https://github.com/gnshx/Counselling-Tutor) — full-stack career guidance | [DomainVision](https://github.com/gnshx/DomainVision) — real-time vision and AR |
-| [Secure Group Chat](https://github.com/gnshx/GRP-CHAT) — message integrity and real-time transport | **Generalist Gaming Agent** *(private repo)* — browser-game agent experimentation |
-
-</details>
-
-## Engineering capabilities
-
-| Area | Tools and concepts used in my projects |
-| :--- | :--- |
-| Languages | C++, Python, Go, TypeScript, JavaScript, SQL, C |
-| Systems & backend | Concurrency, REST, WebSockets, SSE, Node.js, Express, FastAPI, event-driven workflows, idempotency |
-| Data & storage | PostgreSQL, SQLite, Redis, MongoDB, Prisma, indexing and transactional consistency |
-| AI / ML | Hybrid retrieval, BM25, dense embeddings, RAG, ranking, entity resolution, agent evaluation, MCP |
-| Product engineering | React, Next.js, Tailwind CSS, responsive interfaces |
-| Reliability | Docker, Linux, GitHub Actions, regression testing, load testing, observability |
-
-## Research & experiments
-
-- **Gemma 4 Developer Agent** *(private repository)*: pre-registered diagnostic study of editing interfaces and model scales; includes negative results and failure analysis.
-- **[Enveda CASMI](https://github.com/gnshx/Enveda-CASMI-2026---Molecule-ID-From-Mass-Spectra):** spectral retrieval and ensemble ranking; reported personal-best public score of 0.4800 in the repository documentation.
-- **[FeedbackRAG](https://github.com/gnshx/Agentic-RAG-with-Multilevel-Feedback):** research-oriented evaluation of adaptive escalation and retrieval quality.
-
-## Development activity
+I build reliable software, from concurrent backend systems to evaluated AI agents and large-scale ML pipelines.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/activity-light.svg">
-    <img src="./assets/activity-dark.svg" alt="GitHub activity summary and contribution calendar; updated by a scheduled workflow" width="100%">
+    <img src="./assets/activity-dark.svg" alt="Isometric contribution city and language distribution from GitHub data" width="100%">
   </picture>
 </p>
 
-<sub>Generated from GitHub API data, not hard-coded counters. Language percentages describe public non-fork repositories, not proficiency. Activity reflects GitHub's reported contribution calendar.</sub>
+## Selected engineering work
+
+| Project | Engineering evidence |
+| :--- | :--- |
+| **[FairLab](https://github.com/gnshx/FAIR-LAB)** · Distributed systems | 84 workstations; transactional scheduling; Gini **0.6573 → 0.0215** (50-seed simulation) |
+| **[FeedbackRAG](https://github.com/gnshx/Agentic-RAG-with-Multilevel-Feedback)** · AI systems | Adaptive retrieval, evidence verification, 500-question simulated benchmark |
+| **[Entity Resolution](https://github.com/gnshx/amazon-ml-2026)** · ML | 1.73M queries / 8.47M reference entities; reported leaderboard F0.5 **0.745** |
+| **[RepoMedic](https://github.com/gnshx/Nebius-x-NVIDIA-Global-AI-Hackathon)** · Coding agents | Isolated test verification; **241/241** tests passed in one documented repair case |
+| **[Warrant](https://github.com/gnshx/Amazon-Developer-Hackathon)** · Reliable AI | MCP, idempotency, rollback; **11/11** adversarial scenarios in documented tests |
+| **[CodePulse](https://github.com/gnshx/CodePulse)** · Full stack | Event-driven analytics, Redis caching and background synchronization |
+
+<sub>Results are scoped to linked project documentation, not production user counts or final competition placements.</sub>
+
+## Languages & tools
+
+<p>
+  <strong>Languages</strong><br>
+  <img src="https://skillicons.dev/icons?i=cpp,c,python,go,ts,js&amp;perline=6" alt="C++, C, Python, Go, TypeScript, JavaScript" height="43">
+</p>
+<p>
+  <strong>Backend, data & infrastructure</strong><br>
+  <img src="https://skillicons.dev/icons?i=nodejs,express,fastapi,postgres,redis,mongodb,sqlite,docker,linux,git,githubactions&amp;perline=11" alt="Node.js, Express, FastAPI, PostgreSQL, Redis, MongoDB, SQLite, Docker, Linux, Git, GitHub Actions" height="43">
+</p>
+<p>
+  <strong>AI, ML & product engineering</strong><br>
+  <img src="https://skillicons.dev/icons?i=pytorch,sklearn,react,nextjs,tailwind,vercel&amp;perline=6" alt="PyTorch, scikit-learn, React, Next.js, Tailwind CSS, Vercel" height="43">
+</p>
+
+<sub>SQL · Hybrid retrieval · RAG · Agent evaluation · MCP · WebSockets · SSE · Concurrency · Observability</sub>
+
+## Research & experiments
+
+- **Gemma 4 Developer Agent** — coding-agent editing protocols and model-scale evaluation (private repository).
+- **[Enveda CASMI](https://github.com/gnshx/Enveda-CASMI-2026---Molecule-ID-From-Mass-Spectra)** — molecular identification; reported public score 0.4800.
+- **Generalist Gaming Agent** — browser-game agent experiments (private repository).
 
 <details>
-<summary><b>Experience & education</b></summary>
+<summary><b>More projects and experience</b></summary>
 
-**Dass Scientific Research Labs** — Software Engineering / QA Intern, Jun–Aug 2026  
-Application testing, defect reproduction, and functional validation in collaboration with developers.
-
-**Indian Institute of Technology Bhilai** — B.Tech, Computer Science and Engineering, expected May 2027.  
-Relevant coursework: Data Structures and Algorithms, Operating Systems, Databases, Computer Networks, Distributed Algorithms, Artificial Intelligence, and Natural Language Processing.
+- [Go Load Balancer](https://github.com/gnshx/load-balancer) — adaptive routing and health checks.
+- [Resumable Conversation](https://github.com/gnshx/Caygnus-Product-Engineering-Challenge) — durable SSE and reconnection.
+- [Table Retrieval](https://github.com/gnshx/tables-retrival-rag) — 84.0% mean F1 on project benchmark.
+- [DomainVision](https://github.com/gnshx/DomainVision) — real-time computer vision and AR.
+- [Counselling Tutor](https://github.com/gnshx/Counselling-Tutor) — full-stack career guidance.
+- **Dass Scientific Research Labs** — Software Engineering / QA Intern, Jun–Aug 2026.
 
 </details>
 
----
-
-**Open to software engineering, backend systems, and applied AI/ML opportunities.** [Connect on LinkedIn](https://www.linkedin.com/in/devi-sai-ganesh-nukala-186a45365/).
+<sub>Contribution city updates twice weekly from GitHub; tower heights encode GitHub activity levels, not exact counts. Language shares measure public non-fork repo composition, not proficiency. Technology icons are served by Skill Icons.</sub>
