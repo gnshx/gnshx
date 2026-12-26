@@ -1,7 +1,7 @@
 <h1 align="center">Nukala Devi Sai Ganesh</h1>
 <p align="center"><strong>Software Engineering · AI Systems · Distributed Infrastructure</strong><br>IIT Bhilai · Computer Science &amp; Engineering · Class of 2027</p>
 <p align="center">
-  <a href="https://portfolio-ganesh-gt-s-projects.vercel.app">Portfolio</a> ·
+  <a href="https://portfolio-coral-eight-sdxid7lynq.vercel.app">Portfolio</a> ·
   <a href="https://www.linkedin.com/in/devi-sai-ganesh-nukala-186a45365/">LinkedIn</a> ·
   <a href="https://www.kaggle.com/nukaladevisaiganesh">Kaggle</a> ·
   <a href="https://github.com/gnshx?tab=repositories">Repositories</a>
