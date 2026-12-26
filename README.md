@@ -11,9 +11,9 @@ I build reliable software, from concurrent backend systems to evaluated AI agent
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/contribution-snake-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/contribution-snake-light.svg">
-    <img src="./assets/contribution-snake-dark.svg" alt="Animated contribution snake and language distribution from GitHub data">
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/contribution-city-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/contribution-city-light.svg">
+    <img src="./assets/contribution-city-dark.svg" alt="3D contribution city and language distribution from GitHub data">
   </picture>
 </p>
 
@@ -67,4 +67,4 @@ I build reliable software, from concurrent backend systems to evaluated AI agent
 
 </details>
 
-<sub>The contribution snake refreshes twice weekly. Each tile shows one day of GitHub activity. Language shares measure public non-fork repo composition, not proficiency. Technology icons are served by Skill Icons.</sub>
+<sub>The city refreshes twice weekly. Trees mark days without contributions. Taller buildings show more contributions, with gold towers for 40 or more. Language shares measure public non-fork repo composition, not proficiency. Technology icons are served by Skill Icons.</sub>

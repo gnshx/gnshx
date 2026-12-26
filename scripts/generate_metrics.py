@@ -9,6 +9,7 @@ import html
 import json
 import os
 import re
+import random
 import sys
 import urllib.error
 import urllib.request
@@ -17,58 +18,6 @@ from pathlib import Path
 from typing import Any
 
 USER_AGENT = "gnshx-profile-metrics/1.0"
-
-LANGUAGE_COLORS: dict[str, str] = {
-    "Python": "#3572A5",
-    "TypeScript": "#3178C6",
-    "JavaScript": "#F1E05A",
-    "Go": "#00ADD8",
-    "C++": "#F34B7D",
-    "C": "#555555",
-    "Shell": "#89E051",
-    "Jupyter Notebook": "#DA5B0B",
-    "HTML": "#E34C26",
-    "CSS": "#563D7C",
-    "Rust": "#DEA584",
-    "Java": "#B07219",
-    "TeX": "#3D6117",
-    "Dockerfile": "#384D54",
-    "SQL": "#E38C00",
-}
-
-THEMES: dict[str, dict[str, Any]] = {
-    "dark": {
-        "bg_start": "#0d1117",
-        "bg_end": "#0b0f15",
-        "border": "#30363d",
-        "divider": "#21262d",
-        "tile_bg": "#161b22",
-        "tile_border": "#262c36",
-        "accent": "#58a6ff",
-        "text_primary": "#f0f6fc",
-        "text_secondary": "#8b949e",
-        "text_muted": "#6e7681",
-        "bar_bg": "#21262d",
-        "levels": ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"],
-        "cell_border": "#1b1f23",
-    },
-    "light": {
-        "bg_start": "#ffffff",
-        "bg_end": "#f6f8fa",
-        "border": "#d0d7de",
-        "divider": "#eaeef2",
-        "tile_bg": "#f6f8fa",
-        "tile_border": "#d8dee4",
-        "accent": "#0969da",
-        "text_primary": "#1f2328",
-        "text_secondary": "#57606a",
-        "text_muted": "#6e7781",
-        "bar_bg": "#eaeef2",
-        "levels": ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"],
-        "cell_border": "#e1e4e8",
-    },
-}
-
 
 @dataclass
 class ProfileMetrics:
@@ -79,7 +28,7 @@ class ProfileMetrics:
     non_fork_repos: int
     total_stars: int
     total_contributions: int
-    calendar_days: list[tuple[dt.date, int]]  # (date, level 0..4)
+    calendar_days: list[tuple[dt.date, int]]  # (date, contribution count)
     languages: list[tuple[str, int, float]]  # (name, value, pct)
     language_unit: str  # "bytes" or "repos"
     updated_utc: str
@@ -108,21 +57,6 @@ def _http_post_json(url: str, payload: dict[str, Any], token: str) -> dict[str, 
     )
     with urllib.request.urlopen(req, timeout=20) as resp:
         return json.loads(resp.read().decode("utf-8"))
-
-
-def _level_from_count(count: int, max_count: int) -> int:
-    if count <= 0:
-        return 0
-    if max_count <= 4:
-        return min(count, 4)
-    ratio = count / max_count
-    if ratio <= 0.25:
-        return 1
-    if ratio <= 0.50:
-        return 2
-    if ratio <= 0.75:
-        return 3
-    return 4
 
 
 def _fetch_graphql(username: str, token: str) -> ProfileMetrics:
@@ -160,7 +94,6 @@ def _fetch_graphql(username: str, token: str) -> ProfileMetrics:
               contributionDays {
                 date
                 contributionCount
-                contributionLevel
               }
             }
           }
@@ -168,14 +101,6 @@ def _fetch_graphql(username: str, token: str) -> ProfileMetrics:
       }
     }
     """
-    level_map = {
-        "NONE": 0,
-        "FIRST_QUARTILE": 1,
-        "SECOND_QUARTILE": 2,
-        "THIRD_QUARTILE": 3,
-        "FOURTH_QUARTILE": 4,
-    }
-
     repos: list[dict[str, Any]] = []
     calendar_raw: list[tuple[dt.date, int]] = []
     total_contributions = 0
@@ -204,8 +129,8 @@ def _fetch_graphql(username: str, token: str) -> ProfileMetrics:
             for week in cal["weeks"]:
                 for day in week["contributionDays"]:
                     d = dt.date.fromisoformat(day["date"])
-                    lvl = level_map.get(day["contributionLevel"], 0)
-                    calendar_raw.append((d, lvl))
+                    count = int(day["contributionCount"])
+                    calendar_raw.append((d, count))
 
         page_info = repo_conn["pageInfo"]
         if not page_info["hasNextPage"]:
@@ -302,14 +227,16 @@ def _fetch_rest_fallback(username: str, token: str | None) -> ProfileMetrics:
     contrib_html = _http_get(f"https://github.com/users/{username}/contributions").decode(
         "utf-8", errors="ignore"
     )
-    total_match = re.search(r"([\d,]+)\s+contributions\s+in\s+the\s+last\s+year", contrib_html)
-    total_contributions = int(total_match.group(1).replace(",", "")) if total_match else 0
-
-    cells = re.findall(
-        r'data-date="(\d{4}-\d{2}-\d{2})"[^>]*data-level="(\d+)"',
+    cells = re.findall(r'data-date="([\d-]+)"[^>]*? id="([^"]+)"', contrib_html)
+    tips = dict(re.findall(
+        r'for="(contribution-day-component-[^"]+)"[^>]*>\s*(No|[\d,]+) contributions? on ',
         contrib_html,
-    )
-    calendar_days = [(dt.date.fromisoformat(d), int(lvl)) for d, lvl in cells]
+    ))
+    calendar_days = [
+        (dt.date.fromisoformat(day), int(tips[key].replace("No", "0").replace(",", "")))
+        for day, key in cells
+    ]
+    total_contributions = sum(count for _, count in calendar_days)
     calendar_days.sort(key=lambda item: item[0])
 
     return ProfileMetrics(
@@ -334,21 +261,9 @@ def _mock_metrics(username: str) -> ProfileMetrics:
         d = start + dt.timedelta(days=i)
         # Deterministic pseudo-activity pattern
         seed = (i * 17 + d.weekday() * 7) % 19
-        if seed in (0, 1, 2):
-            lvl = 4
-            total += 7
-        elif seed in (3, 4, 5, 6):
-            lvl = 3
-            total += 4
-        elif seed in (7, 8, 9, 10):
-            lvl = 2
-            total += 2
-        elif seed in (11, 12, 13):
-            lvl = 1
-            total += 1
-        else:
-            lvl = 0
-        calendar_days.append((d, lvl))
+        count = [0, 1, 3, 12, 28, 62][seed % 6]
+        total += count
+        calendar_days.append((d, count))
 
     raw_langs = {
         "Python": 540_000,
@@ -383,88 +298,125 @@ def _rank_languages(counts: dict[str, int], limit: int = 6) -> list[tuple[str, i
     return [(name, val, (val / total) * 100.0) for name, val in top]
 
 
-GRID_X, GRID_Y, PITCH, TILE = 30, 91, 11, 6.5
-
-
-def snake_route() -> str:
-    """Trace the eight horizontal gutters and return outside the grid."""
-    left, right = GRID_X, GRID_X + 52 * PITCH
-    path = [f"M{left} {GRID_Y}"]
-    for lane in range(8):
-        end = right if lane % 2 == 0 else left
-        path.append(f"H{end}")
-        if lane < 7:
-            sweep = 1 if lane % 2 == 0 else 0
-            path.append(f"a5.5 5.5 0 0 {sweep} 0 {PITCH}")
-    path.append(f"h-4 a9 9 0 0 1 -9 -9 V{GRID_Y+9} a9 9 0 0 1 9 -9 Z")
-    return " ".join(path)
-
-
 def render_activity_svg(metrics: ProfileMetrics, theme_name: str) -> str:
-    """Render a looping snake over 52 weeks of daily activity."""
-    t = THEMES[theme_name]
-    dark = theme_name == "dark"
-    top = ["#1c2b3c", "#105652", "#159e76", "#3be59a", "#bcff9d"] if dark else t["levels"]
-    p = ['<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 226" width="900" height="226" role="img" aria-labelledby="title desc">']
-    p.append('<title id="title">GitHub contribution snake and languages</title>')
-    p.append(f'<desc id="desc">{metrics.total_contributions:,} contributions in the last year; a purple snake moves across the daily activity grid. Languages are a repository composition metric.</desc>')
-    def rect(x,y,w,h,fill,rx=0):
-        p.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" rx="{rx}" fill="{fill}"/>')
-    def text(x,y,value,size=12,color=None,bold=False,anchor="start"):
-        p.append(f'<text x="{x}" y="{y}" font-family="Arial, Helvetica, sans-serif" font-size="{size}" font-weight="{700 if bold else 400}" text-anchor="{anchor}" fill="{color or t["text_primary"]}">{html.escape(str(value))}</text>')
-    rect(0,0,900,226,t["bg_start"],14)
-    p.append(f'<rect x="0.75" y="0.75" width="898.5" height="224.5" rx="14" fill="none" stroke="{t["border"]}"/>')
-    text(24,32,"Contribution snake",20,bold=True)
-    text(606,31,f"{metrics.total_contributions:,} contributions · 52 weeks",13,t["text_secondary"],False,"end")
-    p.append(f'<path d="M24 48 H606 M628 18 V208" stroke="{t["border"]}" fill="none"/>')
+    """Project 52 weeks onto one continuous waterfront, oldest week at left."""
     days = sorted(metrics.calendar_days)[-364:]
-    if len(days) != 364:
-        raise ValueError("Incomplete contribution calendar")
-    for index, (day, level) in enumerate(days):
-        col, row = divmod(index, 7)
-        inset = (PITCH - TILE) / 2
-        x, y = GRID_X + PITCH*col + inset, GRID_Y + PITCH*row + inset
-        if row == 0 and col % 9 == 0:
-            text(x, 74, day.strftime("%b"), 11, t["text_secondary"])
-        rect(x, y, TILE, TILE, top[level], 1.4)
+    if len(days) != 364 or any(
+        date != days[0][0] + dt.timedelta(days=i) or count < 0
+        for i, (date, count) in enumerate(days)
+    ):
+        raise ValueError("Expected 364 consecutive days of contribution counts")
+    dark = theme_name == "dark"
+    bg, ink, muted, rule = (
+        ("#0a111f", "#eff7ff", "#a3bbd3", "#22364d") if dark else
+        ("#f6faff", "#142943", "#46617a", "#d2e2ef")
+    )
+    total = sum(count for _, count in days)
+    svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 420" width="1120" height="420" font-family="Arial, sans-serif" role="img">',
+           f'<title>Contribution city · {total:,} contributions over 52 weeks</title>',
+           f'<rect width="1120" height="420" rx="16" fill="{bg}"/>']
+    add = svg.append
 
-    p.append(f'<defs><path id="route" d="{snake_route()}"/></defs>')
-    p.append('<style>.still{display:none}@media (prefers-reduced-motion: reduce)'
-             '{.snake{display:none}.still{display:inline}}</style>')
-    # Overlap the segments so the body stays continuous through the bends.
-    for animated in (True, False):
-        group = "snake" if animated else "still"
-        p.append(f'<g class="{group}">')
-        for i in range(34):
-            p.append('<g>' if animated else f'<g transform="translate({472-2*i} {GRID_Y+PITCH}) rotate(180)">')
-            color = f"rgb({104+4*i},{64+4*i},250)" if dark else f"rgb({157-3*i},{112-3*i},220)"
-            radius = 2.15 if i == 33 else 1.7
-            p.append(f'<circle r="{radius}" fill="{color}"/>')
-            if i == 33:
-                eyes = "#241235" if dark else "#ffffff"
-                for y in (-0.9, 0.9):
-                    p.append(f'<circle cx="0.6" cy="{y}" r="0.55" fill="{eyes}"/>')
-            if animated:
-                delay = 4.5 + i*0.013
-                p.append(f'<animateMotion dur="31s" begin="-{delay:.3f}s" calcMode="paced" rotate="auto" repeatCount="indefinite">'
-                         '<mpath xlink:href="#route"/></animateMotion>')
-            p.append('</g>')
-        p.append('</g>')
-    text(28,203,"Less",11,t["text_secondary"])
-    for i,col in enumerate(top): rect(60+i*13,194,9,9,col,2)
-    text(130,203,"More",11,t["text_secondary"])
-    text(606,203,f"{metrics.public_repos} public repos · Updated {metrics.updated_utc} UTC",11,t["text_secondary"],False,"end")
-    text(650,31,"Language footprint",16,bold=True)
-    text(650,50,"Code bytes" if metrics.language_unit=="bytes" else "Primary languages by repo",11,t["text_secondary"])
-    for i,(name,_,pct) in enumerate(metrics.languages[:6]):
-        y=73+i*25
-        color=LANGUAGE_COLORS.get(name,"#8b949e")
-        text(650,y,name,11)
-        text(876,y,f"{pct:.1f}%",11,t["text_secondary"],False,"end")
-        rect(650,y+5,226,5,t["bar_bg"],2)
-        rect(650,y+5,max(0,min(226,226*pct/100)),5,color,2)
-    if not metrics.languages: text(650,161,"No data available",11,t["text_secondary"])
-    return "".join(p)+"</svg>\n"
+    def label(x, y, text, size=14, color=muted, weight=400, anchor="start"):
+        add(f'<text x="{x}" y="{y}" font-size="{size}" text-anchor="{anchor}" fill="{color}" font-weight="{weight}">{html.escape(text)}</text>')
+
+    def line(x, y, dx, dy, color, width=1):
+        add(f'<path d="M{x:.1f} {y:.1f}l{dx:.1f} {dy:.1f}" stroke="{color}" stroke-width="{width}"/>')
+
+    def dot(x, y, r, color):
+        add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{color}"/>')
+
+    def face(color, *points):
+        coords = " ".join(f"{x:.1f},{y:.1f}" for x,y in points)
+        add(f'<polygon fill="{color}" points="{coords}"/>')
+
+    def block(x, y, w, depth, h, colors):
+        # The week and weekday axes share the same projection at every scale.
+        u, v = 18*w, 1.15*w
+        a, b = 15*depth, 13*depth
+        z = y-h
+        face(colors[1], (x-a,z+b),(x-a+u,z+b+v),(x-a+u,y+b+v),(x-a,y+b))
+        face(colors[2], (x-a+u,z+b+v),(x+u,z+v),(x+u,y+v),(x-a+u,y+b+v))
+        face(colors[0], (x,z),(x+u,z+v),(x+u-a,z+v+b),(x-a,z+b))
+
+    label(32,31,"DEVELOPMENT  /  52 WEEKS",13,"#59e6c6" if dark else "#007767",700)
+    label(30,68,"Contribution city",31,ink,700)
+    label(1088,51,f"{total:,} contributions",23,ink,700,"end")
+    # Reserve headroom as peak days move toward the left of the calendar.
+    heights = [10 + min(88, 4.1 * count**.7) if count else 0 for _,count in days]
+    highest = min(137 + 1.15*(i//7) + 13*(i%7) - h - 16 for i,h in enumerate(heights))
+    if highest < 82:
+        scale = (303 - 82) / (303 - highest)
+        add(f'<g transform="translate(0 {303*(1-scale):.3f}) scale(1 {scale:.4f})">')
+    water = random.Random(17)
+    for _ in range(500):
+        line(water.randrange(25,1080), water.randrange(126,309), water.randrange(2,13), 0,
+             water.choice(("#172c43","#112238") if dark else ("#d9ebf6","#cfe6f2")))
+    block(145,151,52,7,12,("#182e44","#203b55","#15293e"))
+    block(145,139,52,7,2,("#20374b","#466783","#314e6b"))
+    towers = [
+        ("#4bbed6","#227c9c","#144969"), ("#36dfce","#138e95","#0b5763"),
+        ("#87ffcc","#21b399","#116574"), ("#ffdc8b","#da8656","#873f50")
+    ]
+    for i,(day,count) in enumerate(days):
+        col,row = divmod(i,7)
+        x,y = 145+18*col-15*row,137+1.15*col+13*row
+        rng = random.Random(day.toordinal())
+        add(f'<g><title>{day.isoformat()} · {count} contributions</title>')
+        if count == 0:
+            block(x,y,.95,.94,1.5,(rng.choice(["#285366","#244c5c","#274654"]),"#163447","#152b40"))
+            for j in range(rng.choice([1,1,2])):
+                tx,ty = x+rng.uniform(-2,5)+j*5,y+6+j*2
+                h = rng.uniform(8,17)
+                line(tx,ty,0,-5,"#b29e86",1.3)
+                for tier in range(2):
+                    w = 4.7-tier
+                    base = ty-2-tier*h*.24
+                    face("#4d9989",(tx-w,base),(tx,base-h*.76),(tx,base+1))
+                    face("#206063",(tx+w,base),(tx,base-h*.76),(tx,base+1))
+            if rng.random()<.23:
+                line(x-5,y+9,0,-5,"#9ab7c5")
+                dot(x-5,y+4,1.4,"#ffe6ac")
+        else:
+            level = sum(count >= threshold for threshold in (5,15,40))
+            height = heights[i]
+            colors = towers[level]
+            block(x,y,.82,.82,height,colors)
+            for z in range(4,int(height)-1,4):
+                for k in range(3):
+                    u = 2+4*k
+                    if rng.random()<.8:
+                        line(x-12+u,y+11+u*.064-z,2.2,.14,rng.choice(["#bffaff","#ffdfa1","#64deda"]),1.3)
+                    if rng.random()<.65:
+                        line(x+3+u,y+11.6-u*.867-z,1.9,-1.65,"#8df4df",1.1)
+            roof = y-height
+            if level >= 2:
+                block(x+1,roof+3,.49,.49,5,colors)
+            if level == 3:
+                block(x+1,roof,.27,.27,5,colors)
+                line(x+1,roof-3,0,-11,"#bbd8e7",1.4)
+                dot(x+1,roof-14,1.8,"#ff846f")
+        add('</g>')
+
+    if highest < 82:
+        add("</g>")
+    label(32,323,f"{days[0][0]:%d %b %Y}   —   {days[-1][0]:%d %b %Y}",15,ink,600)
+    for i,(name,color) in enumerate(zip(["Trees · 0","1–4","5–14","15–39","40+"],["#4d9989"]+[c[0] for c in towers])):
+        x = 658+94*i
+        dot(x,318,5,color)
+        label(x+12,323,name)
+    line(30,344,1060,0,rule)
+    label(30,374,"Primary languages" if metrics.language_unit=="repos" else "Language bytes",15,ink,700)
+    x=30
+    palette=["#49bafe","#807dff","#ffd566","#22cadf","#c88dff","#8396ad"]
+    for i,(name,_,share) in enumerate(metrics.languages[:6]):
+        pos=212+i*149
+        dot(pos,369,4,palette[i])
+        label(pos+10,374,f"{name} {round(share, 1):g}%",13,ink)
+        width=10.6*share
+        line(x,397,max(0,width-3),0,palette[i],5)
+        x+=width
+    return "\n".join(svg+["</svg>",""])
 
 
 def collect_metrics(username: str, use_mock: bool = False) -> ProfileMetrics:
@@ -495,7 +447,7 @@ def main() -> int:
 
     for theme in ("dark", "light"):
         svg = render_activity_svg(metrics, theme)
-        out_path = out_dir / f"contribution-snake-{theme}.svg"
+        out_path = out_dir / f"contribution-city-{theme}.svg"
         out_path.write_text(svg, encoding="utf-8")
         print(f"Wrote {out_path}")
 
