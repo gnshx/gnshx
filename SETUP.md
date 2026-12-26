@@ -1,8 +1,7 @@
-# Profile maintenance
+# Profile butterfly
 
-The profile README links to two static SVGs. Keep their figures and alt text aligned with the project evidence. The cards need no API token or scheduled workflow.
+Run `python3 scripts/generate_metrics.py` from the repository root with Python 3.12. The daily GitHub Actions workflow runs at 04:17 UTC and also supports manual dispatch.
 
-- MiniDynamo shows one Docker Compose failover trial. Node 1 acknowledged a write, was killed, then rejoined as a follower after node 3 served the value. Election outcomes can vary.
-- InferenceForge uses the [T4 comparison](https://github.com/gnshx/InferenceForge/blob/main/docs/EXPERIMENTS.md). The bars share a zero baseline and show seconds.
+The generator reads the public GitHub contribution calendar and groups its latest 364 days into 52 seven-day periods. The chart runs from oldest to newest. Each mirrored pair of cells shows one week. The newest 13 weeks occupy the outer band. Color thresholds are 0, 1, 5, 15, 30, 60 and 120 weekly contributions.
 
-GitHub manages native profile pins separately. Use **Customize your pins** on the profile to update the six repository slots.
+If GitHub changes the calendar markup or omits dates, generation fails before replacing the published assets.

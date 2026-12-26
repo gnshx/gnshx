@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 254" width="480" height="254" font-family="DejaVu Sans, sans-serif" role="img">
-<title>InferenceForge</title>
-<rect width="480" height="254" rx="16" fill="#101929"/>
-<circle cx="29" cy="30" r="5" fill="#b7acff"/>
-<text x="44" y="35" fill="#b7acff" font-size="14" font-weight="700">PYTHON   /   LLM SERVING</text><text x="23" y="79" fill="#f6f9ff" font-size="33" font-weight="700">InferenceForge</text><text x="24" y="110" fill="#b2c2d5" font-size="17" font-weight="400">Interactive P95 time to first token</text><text x="24" y="147" fill="#b2c2d5" font-size="16" font-weight="400">FIFO</text><rect x="120" y="135" width="245" height="13" rx="5" fill="#7187a5"/><text x="375" y="147" fill="white" font-size="16" font-weight="600">15.15 s</text><text x="24" y="182" fill="#b2c2d5" font-size="16" font-weight="400">SLO-aware</text><rect x="120" y="170" width="72" height="13" rx="5" fill="#b7acff"/><text x="375" y="182" fill="white" font-size="16" font-weight="600">4.43 s</text><text x="24" y="231" fill="#b7acff" font-size="16" font-weight="400">Tesla T4  ·  32 requests  ·  3 trials</text></svg>
