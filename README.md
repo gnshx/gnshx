@@ -13,7 +13,7 @@ I build reliable software, from concurrent backend systems to evaluated AI agent
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/activity-light.svg">
-    <img src="./assets/activity-dark.svg" alt="Isometric contribution city and language distribution from GitHub data" width="100%">
+    <img src="./assets/activity-dark.svg" alt="Animated contribution snake and language distribution from GitHub data" width="100%">
   </picture>
 </p>
 
@@ -67,4 +67,4 @@ I build reliable software, from concurrent backend systems to evaluated AI agent
 
 </details>
 
-<sub>Contribution city updates twice weekly from GitHub; tower heights encode GitHub activity levels, not exact counts. Language shares measure public non-fork repo composition, not proficiency. Technology icons are served by Skill Icons.</sub>
+<sub>The contribution snake refreshes twice weekly. Each tile shows one day of GitHub activity. Language shares measure public non-fork repo composition, not proficiency. Technology icons are served by Skill Icons.</sub>

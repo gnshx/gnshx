@@ -383,68 +383,63 @@ def _rank_languages(counts: dict[str, int], limit: int = 6) -> list[tuple[str, i
     return [(name, val, (val / total) * 100.0) for name, val in top]
 
 
-def _build_week_columns(
-    calendar_days: list[tuple[dt.date, int]], max_weeks: int = 53
-) -> list[list[tuple[dt.date, int] | None]]:
-    if not calendar_days:
-        return []
-    # GitHub week runs Sunday (row 0) through Saturday (row 6).
-    columns: list[list[tuple[dt.date, int] | None]] = []
-    current_col: list[tuple[dt.date, int] | None] = [None] * 7
-    started = False
-
-    for d, lvl in calendar_days:
-        row = (d.weekday() + 1) % 7  # Sun=0, Mon=1, ..., Sat=6
-        if row == 0 and started:
-            columns.append(current_col)
-            current_col = [None] * 7
-        current_col[row] = (d, max(0, min(4, lvl)))
-        started = True
-
-    if any(cell is not None for cell in current_col):
-        columns.append(current_col)
-
-    return columns[-max_weeks:]
-
+def snake_route():
+    """Visit every tile exactly once, reserving the first column for the return."""
+    route = []
+    for row in range(5):
+        columns = range(1, 52) if row % 2 == 0 else range(51, 0, -1)
+        route.extend((col, row) for col in columns)
+    for col in range(51, 0, -1):
+        route.extend((col, row) for row in ((5, 6) if col % 2 else (6, 5)))
+    route.extend((0, row) for row in range(6, -1, -1))
+    return route
 
 
 def render_activity_svg(metrics: ProfileMetrics, theme_name: str) -> str:
-    """Isometric contribution city and language composition. Heights encode GitHub intensity levels."""
+    """Render a looping snake over 52 weeks of daily activity."""
     t = THEMES[theme_name]
     dark = theme_name == "dark"
-    top = ["#30363d", "#216e39", "#2da44e", "#56d364", "#7ee787"] if dark else ["#e2e8ef", "#9be9a8", "#40c463", "#30a14e", "#216e39"]
-    left = ["#21262d", "#0e4429", "#116329", "#238636", "#2da44e"] if dark else ["#c5ced8", "#6abe7b", "#259e45", "#24853d", "#124b29"]
-    right = ["#161b22", "#0c3621", "#0e4429", "#196c2e", "#238636"] if dark else ["#d3dae2", "#7ed88e", "#32b154", "#258d42", "#195d31"]
-    p = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" width="900" height="340" role="img" aria-labelledby="title desc">']
-    p.append('<title id="title">GitHub contribution city and languages</title>')
-    p.append(f'<desc id="desc">{metrics.total_contributions:,} contributions in the last year; building height represents activity intensity, not exact count. Languages are a repository composition metric.</desc>')
+    top = ["#1c2b3c", "#105652", "#159e76", "#3be59a", "#bcff9d"] if dark else t["levels"]
+    p = ['<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" width="900" height="340" role="img" aria-labelledby="title desc">']
+    p.append('<title id="title">GitHub contribution snake and languages</title>')
+    p.append(f'<desc id="desc">{metrics.total_contributions:,} contributions in the last year; a purple snake moves across the daily activity grid. Languages are a repository composition metric.</desc>')
     def rect(x,y,w,h,fill,rx=0):
         p.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" rx="{rx}" fill="{fill}"/>')
     def text(x,y,value,size=12,color=None,bold=False,anchor="start"):
         p.append(f'<text x="{x}" y="{y}" font-family="Arial, Helvetica, sans-serif" font-size="{size}" font-weight="{700 if bold else 400}" text-anchor="{anchor}" fill="{color or t["text_primary"]}">{html.escape(str(value))}</text>')
-    def polygon(points,fill):
-        p.append(f'<polygon points="' + " ".join(f"{x:.2f},{y:.2f}" for x,y in points) + f'" fill="{fill}"/>')
     rect(0,0,900,340,t["bg_start"],14)
     p.append(f'<rect x="0.75" y="0.75" width="898.5" height="338.5" rx="14" fill="none" stroke="{t["border"]}"/>')
     text(24,28,"DEVELOPMENT ACTIVITY",10,t["accent"],True)
-    text(24,55,"Contribution city",24,bold=True)
+    text(24,55,"Contribution snake",24,bold=True)
     text(620,30,f"{metrics.public_repos} public repos",12,t["text_secondary"],False,"end")
     text(876,30,f"{metrics.total_contributions:,} contributions",14,t["text_primary"],True,"end")
-    text(24,76,"Last 12 months · height = contribution intensity",11,t["text_secondary"])
+    text(24,76,"52 weeks · daily contribution activity",11,t["text_secondary"])
     p.append(f'<path d="M24 90 H876 M630 102 V295 M24 307 H876" stroke="{t["border"]}" stroke-width="1" fill="none"/>')
-    cols = _build_week_columns(metrics.calendar_days)
-    cells = [(i,j,day,level) for i,col in enumerate(cols) for j,c in enumerate(col) if c is not None for day,level in [c]]
-    for i,j,day,level in sorted(cells,key=lambda c:c[0]*2.35+c[1]*5.3):
-        x,y=100+i*9.8-j*10.2,117+i*2.35+j*5.3
-        h=[2,8,16,27,40][level]
-        a=(x,y-h); b=(x+9.0,y+2.15-h); c=(x-0.35,y+7.0-h); d=(x-9.35,y+4.85-h)
-        p.append(f'<g><title>{day.isoformat()}: activity level {level}/4</title>')
-        polygon([d,c,(c[0],c[1]+h),(d[0],d[1]+h)],left[level])
-        polygon([b,c,(c[0],c[1]+h),(b[0],b[1]+h)],right[level])
-        polygon([a,b,c,d],top[level])
-        p.append('</g>')
-    if not cells:
-        text(24,160,"Contribution calendar unavailable",14,t["text_secondary"])
+    days = sorted(metrics.calendar_days)[-364:]
+    if len(days) != 364:
+        raise ValueError("Incomplete contribution calendar")
+    for index, (day, level) in enumerate(days):
+        col, row = divmod(index, 7)
+        x, y = 28 + 11*col, 133 + 18*row
+        if row == 0 and col % 9 == 0:
+            text(x, 117, day.strftime("%b"), 11, t["text_secondary"])
+        rect(x, y, 9, 14, top[level], 2)
+
+    route = snake_route()
+    path = "M" + " L".join(f"{28+11*x},{133+18*y}" for x,y in route) + " Z"
+    p.append(f'<defs><path id="route" d="{path}"/></defs>')
+    p.append('<style>@media (prefers-reduced-motion: reduce){.snake{display:none}}</style>')
+    p.append('<g class="snake">')
+    for i in range(11):
+        p.append('<g>')
+        rect(0, 0, 10, 14, f"rgb({101+13*i},{72+12*i},248)", 3)
+        if i == 10:
+            for y in (4, 10):
+                p.append(f'<circle cx="5" cy="{y}" r="1.5" fill="#241235"/>')
+        delay = 4.5 + i*0.068
+        p.append(f'<animateMotion dur="25s" begin="-{delay:.3f}s" calcMode="linear" repeatCount="indefinite">'
+                 '<mpath xlink:href="#route"/></animateMotion></g>')
+    p.append('</g>')
     text(24,290,"Less",10,t["text_secondary"])
     for i,col in enumerate(top): rect(52+i*14,280,11,11,col,2)
     text(127,290,"More",10,t["text_secondary"])
