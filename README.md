@@ -7,28 +7,29 @@
   <a href="https://github.com/gnshx?tab=repositories">Repositories</a>
 </p>
 
-I build reliable software, from concurrent backend systems to evaluated AI agents and large-scale ML pipelines.
+I build distributed databases and inference systems. I test how they behave when a leader fails or when short prompts queue behind long generations.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/activity-light.svg">
-    <img src="./assets/activity-dark.svg" alt="Isometric contribution city and language distribution from GitHub data" width="100%">
-  </picture>
-</p>
+## Featured projects
 
-## Selected engineering work
+<a href="https://github.com/gnshx/MiniDynamo"><img src="./assets/MiniDynamo.svg" width="49%" alt="MiniDynamo in Go. Node 3 served the committed value after node 1 failed."></a>
+<a href="https://github.com/gnshx/InferenceForge"><img src="./assets/InferenceForge.svg" width="49%" alt="InferenceForge in Python. Interactive P95 time to first token fell from 15.15 to 4.43 seconds on a Tesla T4."></a>
+
+**[MiniDynamo](https://github.com/gnshx/MiniDynamo)** combines a custom LSM-tree storage engine with HashiCorp Raft. I tested leader loss, minority partitions, snapshot recovery and invalid writes across three replicas. [Cluster tests](https://github.com/gnshx/MiniDynamo/tree/main/internal/cluster) · [Benchmarks](https://github.com/gnshx/MiniDynamo/blob/main/docs/BENCHMARKS.md)
+
+**[InferenceForge](https://github.com/gnshx/InferenceForge)** schedules LLM requests and manages per-sequence KV caches during continuous batching. With Qwen2.5-3B and a batch limit of four, SLO-aware scheduling improved throughput by **22.1%** over FIFO on a mixed workload. [Methodology and vLLM comparison](https://github.com/gnshx/InferenceForge/blob/main/docs/EXPERIMENTS.md)
+
+## More engineering work
 
 | Project | Engineering evidence |
 | :--- | :--- |
-| **[FairLab](https://github.com/gnshx/FAIR-LAB)** · Distributed systems | 84 workstations; transactional scheduling; Gini **0.6573 → 0.0215** (50-seed simulation) |
+| **[FairLab](https://github.com/gnshx/FAIR-LAB)** · Distributed systems | 84 workstations · transactional scheduling · Gini **0.6573 → 0.0215** (50-seed simulation) |
 | **[FeedbackRAG](https://github.com/gnshx/Agentic-RAG-with-Multilevel-Feedback)** · AI systems | Adaptive retrieval, evidence verification, 500-question simulated benchmark |
-| **[Entity Resolution](https://github.com/gnshx/amazon-ml-2026)** · ML | 1.73M queries / 8.47M reference entities; reported leaderboard F0.5 **0.745** |
-| **[RepoMedic](https://github.com/gnshx/Nebius-x-NVIDIA-Global-AI-Hackathon)** · Coding agents | Isolated test verification; **241/241** tests passed in one documented repair case |
-| **[Warrant](https://github.com/gnshx/Amazon-Developer-Hackathon)** · Reliable AI | MCP, idempotency, rollback; **11/11** adversarial scenarios in documented tests |
+| **[Entity Resolution](https://github.com/gnshx/amazon-ml-2026)** · ML | 1.73M queries / 8.47M reference entities · reported leaderboard F0.5 **0.745** |
+| **[RepoMedic](https://github.com/gnshx/Nebius-x-NVIDIA-Global-AI-Hackathon)** · Coding agents | Isolated test verification · **241/241** tests passed in one documented repair case |
+| **[Warrant](https://github.com/gnshx/Amazon-Developer-Hackathon)** · Reliable AI | MCP, idempotency, rollback · **11/11** adversarial scenarios in documented tests |
 | **[CodePulse](https://github.com/gnshx/CodePulse)** · Full stack | Event-driven analytics, Redis caching and background synchronization |
 
-<sub>Results are scoped to linked project documentation, not production user counts or final competition placements.</sub>
+<sub>Each project links to its evaluation context.</sub>
 
 ## Languages & tools
 
@@ -50,7 +51,7 @@ I build reliable software, from concurrent backend systems to evaluated AI agent
 ## Research & experiments
 
 - **Gemma 4 Developer Agent** — coding-agent editing protocols and model-scale evaluation (private repository).
-- **[Enveda CASMI](https://github.com/gnshx/Enveda-CASMI-2026---Molecule-ID-From-Mass-Spectra)** — molecular identification; reported public score 0.4800.
+- **[Enveda CASMI](https://github.com/gnshx/Enveda-CASMI-2026---Molecule-ID-From-Mass-Spectra)** — molecular identification · reported public score 0.4800.
 - **Generalist Gaming Agent** — browser-game agent experiments (private repository).
 
 <details>
@@ -64,5 +65,3 @@ I build reliable software, from concurrent backend systems to evaluated AI agent
 - **Dass Scientific Research Labs** — Software Engineering / QA Intern, Jun–Aug 2026.
 
 </details>
-
-<sub>Contribution city updates twice weekly from GitHub; tower heights encode GitHub activity levels, not exact counts. Language shares measure public non-fork repo composition, not proficiency. Technology icons are served by Skill Icons.</sub>
