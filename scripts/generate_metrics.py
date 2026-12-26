@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import argparse
 import datetime as dt
 import html
@@ -19,6 +20,24 @@ from typing import Any
 
 USER_AGENT = "gnshx-profile-metrics/1.0"
 
+LANGUAGE_COLORS: dict[str, str] = {
+    "Python": "#3572A5",
+    "TypeScript": "#3178C6",
+    "JavaScript": "#F1E05A",
+    "Go": "#00ADD8",
+    "C++": "#F34B7D",
+    "C": "#555555",
+    "Shell": "#89E051",
+    "Jupyter Notebook": "#DA5B0B",
+    "HTML": "#E34C26",
+    "CSS": "#563D7C",
+    "Rust": "#DEA584",
+    "Java": "#B07219",
+    "TeX": "#3D6117",
+    "Dockerfile": "#384D54",
+    "SQL": "#E38C00",
+}
+
 @dataclass
 class ProfileMetrics:
     """Aggregated GitHub metrics used to render the activity dashboard."""
@@ -30,7 +49,7 @@ class ProfileMetrics:
     total_contributions: int
     calendar_days: list[tuple[dt.date, int]]  # (date, contribution count)
     languages: list[tuple[str, int, float]]  # (name, value, pct)
-    language_unit: str  # "bytes" or "repos"
+    language_unit: str
     updated_utc: str
 
 
@@ -79,12 +98,6 @@ def _fetch_graphql(username: str, token: str) -> ProfileMetrics:
             isFork
             stargazerCount
             primaryLanguage { name }
-            languages(first: 10, orderBy: { field: SIZE, direction: DESC }) {
-              edges {
-                size
-                node { name }
-              }
-            }
           }
         }
         contributionsCollection {
@@ -140,13 +153,9 @@ def _fetch_graphql(username: str, token: str) -> ProfileMetrics:
     non_fork = [r for r in repos if not r["isFork"]]
     total_stars = sum(int(r.get("stargazerCount", 0)) for r in repos)
 
-    lang_bytes: dict[str, int] = {}
-    for repo in non_fork:
-        for edge in repo.get("languages", {}).get("edges", []):
-            name = edge["node"]["name"]
-            lang_bytes[name] = lang_bytes.get(name, 0) + int(edge["size"])
-
-    languages = _rank_languages(lang_bytes)
+    languages = _rank_languages(Counter(
+        repo["primaryLanguage"]["name"] for repo in non_fork if repo.get("primaryLanguage")
+    ))
     calendar_raw.sort(key=lambda item: item[0])
 
     return ProfileMetrics(
@@ -157,7 +166,7 @@ def _fetch_graphql(username: str, token: str) -> ProfileMetrics:
         total_contributions=total_contributions,
         calendar_days=calendar_raw,
         languages=languages,
-        language_unit="bytes",
+        language_unit="repos",
         updated_utc=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"),
     )
 
@@ -191,37 +200,9 @@ def _fetch_rest_fallback(username: str, token: str | None) -> ProfileMetrics:
     non_fork = [r for r in repos if not r.get("fork")]
     total_stars = sum(int(r.get("stargazers_count", 0)) for r in repos)
 
-    # Fetch per-repo language bytes only when authenticated to avoid exhausting unauthenticated rate limits.
-    lang_bytes: dict[str, int] = {}
-    lang_repos: dict[str, int] = {}
-    rate_limited = not bool(token)
-    for repo in non_fork:
-        primary = repo.get("language")
-        if primary:
-            lang_repos[primary] = lang_repos.get(primary, 0) + 1
-        if rate_limited:
-            continue
-        try:
-            langs = json.loads(
-                _http_get(
-                    f"https://api.github.com/repos/{username}/{repo['name']}/languages",
-                    headers=headers,
-                ).decode("utf-8")
-            )
-            for name, byte_count in langs.items():
-                lang_bytes[name] = lang_bytes.get(name, 0) + int(byte_count)
-        except urllib.error.HTTPError as exc:
-            if exc.code in (403, 429):
-                rate_limited = True
-            else:
-                raise
-
-    if lang_bytes and not rate_limited:
-        languages = _rank_languages(lang_bytes)
-        language_unit = "bytes"
-    else:
-        languages = _rank_languages(lang_repos)
-        language_unit = "repos"
+    languages = _rank_languages(Counter(
+        repo["language"] for repo in non_fork if repo.get("language")
+    ))
 
     # Fetch public contribution calendar HTML fragment
     contrib_html = _http_get(f"https://github.com/users/{username}/contributions").decode(
@@ -247,7 +228,7 @@ def _fetch_rest_fallback(username: str, token: str | None) -> ProfileMetrics:
         total_contributions=total_contributions,
         calendar_days=calendar_days,
         languages=languages,
-        language_unit=language_unit,
+        language_unit="repos",
         updated_utc=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"),
     )
 
@@ -281,7 +262,7 @@ def _mock_metrics(username: str) -> ProfileMetrics:
         total_contributions=total,
         calendar_days=calendar_days,
         languages=_rank_languages(raw_langs),
-        language_unit="bytes",
+        language_unit="repos",
         updated_utc=today.isoformat(),
     )
 
@@ -308,13 +289,13 @@ def render_activity_svg(metrics: ProfileMetrics, theme_name: str) -> str:
         raise ValueError("Expected 364 consecutive days of contribution counts")
     dark = theme_name == "dark"
     bg, ink, muted, rule = (
-        ("#0a111f", "#eff7ff", "#a3bbd3", "#22364d") if dark else
+        ("#0d1117", "#eff7ff", "#a3bbd3", "#30363d") if dark else
         ("#f6faff", "#142943", "#46617a", "#d2e2ef")
     )
     total = sum(count for _, count in days)
-    svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 420" width="1120" height="420" font-family="Arial, sans-serif" role="img">',
+    svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 226" width="900" height="226" font-family="Arial, sans-serif" role="img">',
            f'<title>Contribution city · {total:,} contributions over 52 weeks</title>',
-           f'<rect width="1120" height="420" rx="16" fill="{bg}"/>']
+           f'<rect x=".5" y=".5" width="899" height="225" rx="14" fill="{bg}" stroke="{rule}"/>']
     add = svg.append
 
     def label(x, y, text, size=14, color=muted, weight=400, anchor="start"):
@@ -339,9 +320,10 @@ def render_activity_svg(metrics: ProfileMetrics, theme_name: str) -> str:
         face(colors[2], (x-a+u,z+b+v),(x+u,z+v),(x+u,y+v),(x-a+u,y+b+v))
         face(colors[0], (x,z),(x+u,z+v),(x+u-a,z+v+b),(x-a,z+b))
 
-    label(32,31,"DEVELOPMENT  /  52 WEEKS",13,"#59e6c6" if dark else "#007767",700)
-    label(30,68,"Contribution city",31,ink,700)
-    label(1088,51,f"{total:,} contributions",23,ink,700,"end")
+    label(24,32,"Contribution city",20,ink,700)
+    label(606,31,f"{total:,} contributions · 52 weeks",13,muted,400,"end")
+    line(24,48,582,0,rule)
+    add('<g transform="translate(1 13) scale(.56)">')
     # Reserve headroom as peak days move toward the left of the calendar.
     heights = [10 + min(88, 4.1 * count**.7) if count else 0 for _,count in days]
     highest = min(137 + 1.15*(i//7) + 13*(i%7) - h - 16 for i,h in enumerate(heights))
@@ -400,22 +382,26 @@ def render_activity_svg(metrics: ProfileMetrics, theme_name: str) -> str:
 
     if highest < 82:
         add("</g>")
-    label(32,323,f"{days[0][0]:%d %b %Y}   —   {days[-1][0]:%d %b %Y}",15,ink,600)
-    for i,(name,color) in enumerate(zip(["Trees · 0","1–4","5–14","15–39","40+"],["#4d9989"]+[c[0] for c in towers])):
-        x = 658+94*i
-        dot(x,318,5,color)
-        label(x+12,323,name)
-    line(30,344,1060,0,rule)
-    label(30,374,"Primary languages" if metrics.language_unit=="repos" else "Language bytes",15,ink,700)
-    x=30
-    palette=["#49bafe","#807dff","#ffd566","#22cadf","#c88dff","#8396ad"]
-    for i,(name,_,share) in enumerate(metrics.languages[:6]):
-        pos=212+i*149
-        dot(pos,369,4,palette[i])
-        label(pos+10,374,f"{name} {round(share, 1):g}%",13,ink)
-        width=10.6*share
-        line(x,397,max(0,width-3),0,palette[i],5)
-        x+=width
+    add("</g>")
+    label(24,205,f"{days[0][0]:%d %b %Y} – {days[-1][0]:%d %b %Y}",11)
+    for i, (name, color) in enumerate(zip(
+        ["Trees · 0", "1–4", "5–14", "15–39", "40+"], ["#4d9989"] + [c[0] for c in towers]
+    )):
+        x = 302 + 66*i
+        dot(x,201,3.5,color)
+        label(x+7,205,name,11)
+
+    line(628,18,0,190,rule)
+    label(650,31,"Language footprint",16,ink,700)
+    label(650,50,"Primary languages by repo",11)
+    track = "#21262d" if dark else "#eaeef2"
+    for i, (name, _, share) in enumerate(metrics.languages[:6]):
+        y = 73 + 25*i
+        label(650,y,name,11,ink)
+        label(876,y,f"{share:.1f}%",11,muted,400,"end")
+        color = LANGUAGE_COLORS.get(name, "#8b949e")
+        for width, fill in ((226, track), (226*share/100, color)):
+            add(f'<rect x="650" y="{y+5}" width="{width:.2f}" height="5" rx="2" fill="{fill}"/>')
     return "\n".join(svg+["</svg>",""])
 
 
