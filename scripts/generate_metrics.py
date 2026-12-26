@@ -383,16 +383,21 @@ def _rank_languages(counts: dict[str, int], limit: int = 6) -> list[tuple[str, i
     return [(name, val, (val / total) * 100.0) for name, val in top]
 
 
-def snake_route():
-    """Visit every tile exactly once, reserving the first column for the return."""
-    route = []
-    for row in range(5):
-        columns = range(1, 52) if row % 2 == 0 else range(51, 0, -1)
-        route.extend((col, row) for col in columns)
-    for col in range(51, 0, -1):
-        route.extend((col, row) for row in ((5, 6) if col % 2 else (6, 5)))
-    route.extend((0, row) for row in range(6, -1, -1))
-    return route
+GRID_X, GRID_Y, PITCH, TILE = 30, 91, 11, 6.5
+
+
+def snake_route() -> str:
+    """Trace the eight horizontal gutters and return outside the grid."""
+    left, right = GRID_X, GRID_X + 52 * PITCH
+    path = [f"M{left} {GRID_Y}"]
+    for lane in range(8):
+        end = right if lane % 2 == 0 else left
+        path.append(f"H{end}")
+        if lane < 7:
+            sweep = 1 if lane % 2 == 0 else 0
+            path.append(f"a5.5 5.5 0 0 {sweep} 0 {PITCH}")
+    path.append(f"h-4 a9 9 0 0 1 -9 -9 V{GRID_Y+9} a9 9 0 0 1 9 -9 Z")
+    return " ".join(path)
 
 
 def render_activity_svg(metrics: ProfileMetrics, theme_name: str) -> str:
@@ -400,67 +405,65 @@ def render_activity_svg(metrics: ProfileMetrics, theme_name: str) -> str:
     t = THEMES[theme_name]
     dark = theme_name == "dark"
     top = ["#1c2b3c", "#105652", "#159e76", "#3be59a", "#bcff9d"] if dark else t["levels"]
-    p = ['<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" width="900" height="340" role="img" aria-labelledby="title desc">']
+    p = ['<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 226" width="900" height="226" role="img" aria-labelledby="title desc">']
     p.append('<title id="title">GitHub contribution snake and languages</title>')
     p.append(f'<desc id="desc">{metrics.total_contributions:,} contributions in the last year; a purple snake moves across the daily activity grid. Languages are a repository composition metric.</desc>')
     def rect(x,y,w,h,fill,rx=0):
         p.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" rx="{rx}" fill="{fill}"/>')
     def text(x,y,value,size=12,color=None,bold=False,anchor="start"):
         p.append(f'<text x="{x}" y="{y}" font-family="Arial, Helvetica, sans-serif" font-size="{size}" font-weight="{700 if bold else 400}" text-anchor="{anchor}" fill="{color or t["text_primary"]}">{html.escape(str(value))}</text>')
-    rect(0,0,900,340,t["bg_start"],14)
-    p.append(f'<rect x="0.75" y="0.75" width="898.5" height="338.5" rx="14" fill="none" stroke="{t["border"]}"/>')
-    text(24,28,"DEVELOPMENT ACTIVITY",10,t["accent"],True)
-    text(24,55,"Contribution snake",24,bold=True)
-    text(620,30,f"{metrics.public_repos} public repos",12,t["text_secondary"],False,"end")
-    text(876,30,f"{metrics.total_contributions:,} contributions",14,t["text_primary"],True,"end")
-    text(24,76,"52 weeks · daily contribution activity",11,t["text_secondary"])
-    p.append(f'<path d="M24 90 H876 M630 102 V295 M24 307 H876" stroke="{t["border"]}" stroke-width="1" fill="none"/>')
+    rect(0,0,900,226,t["bg_start"],14)
+    p.append(f'<rect x="0.75" y="0.75" width="898.5" height="224.5" rx="14" fill="none" stroke="{t["border"]}"/>')
+    text(24,32,"Contribution snake",20,bold=True)
+    text(606,31,f"{metrics.total_contributions:,} contributions · 52 weeks",13,t["text_secondary"],False,"end")
+    p.append(f'<path d="M24 48 H606 M628 18 V208" stroke="{t["border"]}" fill="none"/>')
     days = sorted(metrics.calendar_days)[-364:]
     if len(days) != 364:
         raise ValueError("Incomplete contribution calendar")
     for index, (day, level) in enumerate(days):
         col, row = divmod(index, 7)
-        x, y = 28 + 11*col, 133 + 18*row
+        inset = (PITCH - TILE) / 2
+        x, y = GRID_X + PITCH*col + inset, GRID_Y + PITCH*row + inset
         if row == 0 and col % 9 == 0:
-            text(x, 117, day.strftime("%b"), 11, t["text_secondary"])
-        rect(x, y, 9, 14, top[level], 2)
+            text(x, 74, day.strftime("%b"), 11, t["text_secondary"])
+        rect(x, y, TILE, TILE, top[level], 1.4)
 
-    route = snake_route()
-    path = "M" + " L".join(f"{28+11*x},{133+18*y}" for x,y in route) + " Z"
-    p.append(f'<defs><path id="route" d="{path}"/></defs>')
+    p.append(f'<defs><path id="route" d="{snake_route()}"/></defs>')
     p.append('<style>.still{display:none}@media (prefers-reduced-motion: reduce)'
              '{.snake{display:none}.still{display:inline}}</style>')
+    # Overlap the segments so the body stays continuous through the bends.
     for animated in (True, False):
         group = "snake" if animated else "still"
         p.append(f'<g class="{group}">')
-        for i in range(11):
-            p.append('<g>' if animated else f'<g transform="translate({468-11*i} 151)">')
-            rect(0, 0, 10, 14, f"rgb({101+13*i},{72+12*i},248)", 3)
-            if i == 10:
-                for y in (4, 10):
-                    p.append(f'<circle cx="5" cy="{y}" r="1.5" fill="#241235"/>')
+        for i in range(34):
+            p.append('<g>' if animated else f'<g transform="translate({472-2*i} {GRID_Y+PITCH}) rotate(180)">')
+            color = f"rgb({104+4*i},{64+4*i},250)" if dark else f"rgb({157-3*i},{112-3*i},220)"
+            radius = 2.15 if i == 33 else 1.7
+            p.append(f'<circle r="{radius}" fill="{color}"/>')
+            if i == 33:
+                eyes = "#241235" if dark else "#ffffff"
+                for y in (-0.9, 0.9):
+                    p.append(f'<circle cx="0.6" cy="{y}" r="0.55" fill="{eyes}"/>')
             if animated:
-                delay = 4.5 + i*0.068
-                p.append(f'<animateMotion dur="25s" begin="-{delay:.3f}s" calcMode="linear" repeatCount="indefinite">'
+                delay = 4.5 + i*0.013
+                p.append(f'<animateMotion dur="31s" begin="-{delay:.3f}s" calcMode="paced" rotate="auto" repeatCount="indefinite">'
                          '<mpath xlink:href="#route"/></animateMotion>')
             p.append('</g>')
         p.append('</g>')
-    text(24,290,"Less",10,t["text_secondary"])
-    for i,col in enumerate(top): rect(52+i*14,280,11,11,col,2)
-    text(127,290,"More",10,t["text_secondary"])
-    text(608,290,"Each tile = one day",10,t["text_secondary"],False,"end")
-    text(650,112,"Language footprint",16,bold=True)
-    text(650,130,"Code bytes" if metrics.language_unit=="bytes" else "Primary languages by repo",11,t["text_secondary"])
+    text(28,203,"Less",11,t["text_secondary"])
+    for i,col in enumerate(top): rect(60+i*13,194,9,9,col,2)
+    text(130,203,"More",11,t["text_secondary"])
+    text(606,203,f"{metrics.public_repos} public repos · Updated {metrics.updated_utc} UTC",11,t["text_secondary"],False,"end")
+    text(650,31,"Language footprint",16,bold=True)
+    text(650,50,"Code bytes" if metrics.language_unit=="bytes" else "Primary languages by repo",11,t["text_secondary"])
     for i,(name,_,pct) in enumerate(metrics.languages[:6]):
-        y=151+i*25
+        y=73+i*25
         color=LANGUAGE_COLORS.get(name,"#8b949e")
         text(650,y,name,11)
         text(876,y,f"{pct:.1f}%",11,t["text_secondary"],False,"end")
         rect(650,y+5,226,5,t["bar_bg"],2)
         rect(650,y+5,max(0,min(226,226*pct/100)),5,color,2)
     if not metrics.languages: text(650,161,"No data available",11,t["text_secondary"])
-    text(24,326,"GitHub API · Public, non-fork repository language data",10,t["text_secondary"])
-    text(876,326,f"Updated {metrics.updated_utc} UTC",10,t["text_secondary"],False,"end")
     return "".join(p)+"</svg>\n"
 
 

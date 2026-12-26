@@ -13,7 +13,7 @@ I build reliable software, from concurrent backend systems to evaluated AI agent
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/contribution-snake-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/contribution-snake-light.svg">
-    <img src="./assets/contribution-snake-dark.svg" alt="Animated contribution snake and language distribution from GitHub data" width="100%">
+    <img src="./assets/contribution-snake-dark.svg" alt="Animated contribution snake and language distribution from GitHub data">
   </picture>
 </p>
 
