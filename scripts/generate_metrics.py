@@ -428,18 +428,23 @@ def render_activity_svg(metrics: ProfileMetrics, theme_name: str) -> str:
     route = snake_route()
     path = "M" + " L".join(f"{28+11*x},{133+18*y}" for x,y in route) + " Z"
     p.append(f'<defs><path id="route" d="{path}"/></defs>')
-    p.append('<style>@media (prefers-reduced-motion: reduce){.snake{display:none}}</style>')
-    p.append('<g class="snake">')
-    for i in range(11):
-        p.append('<g>')
-        rect(0, 0, 10, 14, f"rgb({101+13*i},{72+12*i},248)", 3)
-        if i == 10:
-            for y in (4, 10):
-                p.append(f'<circle cx="5" cy="{y}" r="1.5" fill="#241235"/>')
-        delay = 4.5 + i*0.068
-        p.append(f'<animateMotion dur="25s" begin="-{delay:.3f}s" calcMode="linear" repeatCount="indefinite">'
-                 '<mpath xlink:href="#route"/></animateMotion></g>')
-    p.append('</g>')
+    p.append('<style>.still{display:none}@media (prefers-reduced-motion: reduce)'
+             '{.snake{display:none}.still{display:inline}}</style>')
+    for animated in (True, False):
+        group = "snake" if animated else "still"
+        p.append(f'<g class="{group}">')
+        for i in range(11):
+            p.append('<g>' if animated else f'<g transform="translate({468-11*i} 151)">')
+            rect(0, 0, 10, 14, f"rgb({101+13*i},{72+12*i},248)", 3)
+            if i == 10:
+                for y in (4, 10):
+                    p.append(f'<circle cx="5" cy="{y}" r="1.5" fill="#241235"/>')
+            if animated:
+                delay = 4.5 + i*0.068
+                p.append(f'<animateMotion dur="25s" begin="-{delay:.3f}s" calcMode="linear" repeatCount="indefinite">'
+                         '<mpath xlink:href="#route"/></animateMotion>')
+            p.append('</g>')
+        p.append('</g>')
     text(24,290,"Less",10,t["text_secondary"])
     for i,col in enumerate(top): rect(52+i*14,280,11,11,col,2)
     text(127,290,"More",10,t["text_secondary"])
@@ -487,7 +492,7 @@ def main() -> int:
 
     for theme in ("dark", "light"):
         svg = render_activity_svg(metrics, theme)
-        out_path = out_dir / f"activity-{theme}.svg"
+        out_path = out_dir / f"contribution-snake-{theme}.svg"
         out_path.write_text(svg, encoding="utf-8")
         print(f"Wrote {out_path}")
 

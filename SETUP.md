@@ -6,7 +6,7 @@ This repository powers the `@gnshx` GitHub profile README, theme-aware SVG banne
 
 - `README.md` — Recruiter- and engineer-focused portfolio overview using `<picture>` tags for automatic dark/light theme switching.
 - `assets/header-dark.svg`, `assets/header-light.svg` — Theme-matched profile header banners.
-- `assets/activity-dark.svg`, `assets/activity-light.svg` — Auto-generated contribution calendar, KPI summary, and language breakdown.
+- `assets/contribution-snake-dark.svg`, `assets/contribution-snake-light.svg` — Auto-generated contribution calendar, KPI summary, and language breakdown.
 - `scripts/generate_metrics.py` — Zero-dependency Python 3 script that fetches GitHub GraphQL/REST metrics and renders both activity SVGs.
 - `.github/workflows/update-metrics.yml` — Scheduled workflow (runs twice weekly + manual dispatch) that refreshes the activity SVGs.
 
