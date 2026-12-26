@@ -1,11 +1,9 @@
-"""Paint 52 weeks of public GitHub calendar data into mirrored butterfly wings."""
-from bisect import bisect_right
+"""Generate the GitHub profile masthead from the public contribution calendar."""
 from datetime import date, timedelta
+from math import cos, sin, pi, hypot
 from pathlib import Path
 import re
 from urllib.request import Request, urlopen
-
-
 def weekly_counts(page):
     cells = dict(re.findall(r'data-date="([\d-]+)"[^>]*? id="([^"]+)"', page))
     tips = dict(re.findall(r'for="(contribution-day-component-[^"]+)"[^>]*>\s*(No|[\d,]+) contributions? on ', page))
@@ -18,59 +16,69 @@ def weekly_counts(page):
     return [sum(days[i:i+7]) for i in range(0, 364, 7)], end
 
 
-# Follow the wing edge clockwise from the top to the tail.
-EDGE = [(17,-14),(47,-71),(111,-119),(182,-145),(249,-149),
-        (238,-91),(210,-42),(165,-13),(113,3)]
-TAIL = [(113,3),(161,31),(145,79),(104,113),(48,132),(13,62)]
-COLORS = ['#29354d','#514b96','#795dd6','#408beb','#1ac3cd','#4ce4ac','#ffd374']
+def knot():
+    """Project a trefoil tube with depth-sorted cross sections."""
+    def center(t):
+        return (sin(t) + 2*sin(2*t), cos(t) - 2*cos(2*t), -sin(3*t))
+
+    rings = []
+    for i in range(216):
+        t = i * 2*pi / 216
+        x, y, z = center(t)
+        dx, dy = cos(t) + 4*cos(2*t), -sin(t) + 4*sin(2*t)
+        tilt = -3*cos(3*t) / hypot(dx, dy, 3*cos(3*t))
+        u, v = dx/hypot(dx, dy), dy/hypot(dx, dy)
+        points = []
+        for j in range(32):
+            a = j*pi/16
+            px = 910 + 47*x + 28*(u*tilt*sin(a) - v*cos(a))
+            py = 188 + 42*y + 28*(v*tilt*sin(a) + u*cos(a))
+            points.append(f'{px:.1f},{py:.1f}')
+        color = f'rgb({int(92+50*z)},{int(202+50*z)},{int(175+33*z)})'
+        rings.append((z, f'<polygon points="{" ".join(points)}" stroke="{color}"/>'))
+    return '\n'.join(ring for _, ring in sorted(rings))
 
 
-def color(n):
-    return COLORS[bisect_right([1, 5, 15, 30, 60, 120], n)]
-
-
-def render(weeks, end, dark):
-    bg, ink, muted = ('#0d1423','#f3f7ff','#adbed9') if dark else ('#f4f7fd','#132341','#475b79')
-    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 350" width="1000" height="350" font-family="DejaVu Sans, sans-serif">',
-           f'<title>{sum(weeks):,} GitHub contributions in 52 weeks through {end}</title>',
-           f'<rect width="1000" height="350" rx="22" fill="{bg}"/>',
-           '<defs><g id="wing" stroke="#121d33" stroke-linejoin="round" stroke-width="4">']
-    index = 0
-    for edge in (EDGE, TAIL):
-        for a, b in zip(edge, edge[1:]):
-            def point(p, t):
-                return (7 + (p[0]-7)*t, p[1]*t)
-            for lo, hi in zip([.07,.43,.68,.87],[.43,.68,.87,1]):
-                points = [point(a,lo),point(a,hi),point(b,hi),point(b,lo)]
-                coords = ' '.join(f'{x:.1f},{y:.1f}' for x,y in points)
-                week = (index % 4) * 13 + index // 4
-                n = weeks[week]
-                out.append(f'<polygon points="{coords}" fill="{color(n)}"><title>Week {week+1} · {n} contributions</title></polygon>')
-                index += 1
-    out.extend(['</g></defs>', '<g transform="translate(285 184)">',
-                '<use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>',
-                f'<path d="M0 -32 Q6 -66 36 -91 M0 -32 Q-6 -66 -36 -91" fill="none" stroke="{muted}" stroke-width="3"/>',
-                f'<ellipse rx="7" ry="52" cy="11" fill="{ink}"/><circle cy="-38" r="9" fill="{ink}"/></g>'])
-
-    def text(x,y,size,value,fill=muted,weight=400):
-        out.append(f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" font-weight="{weight}">{value}</text>')
-
-    text(590,70,17,'GITHUB  /  52 WEEKS',muted,700)
-    text(586,142,68,f'{sum(weeks):,}',ink,700)
-    text(590,175,22,'contributions')
-    for i,n in enumerate(weeks):
-        h = max(3, 67*n/max(1,max(weeks)))
-        out.append(f'<rect x="{590+i*7}" y="{258-h:.1f}" width="5" height="{h:.1f}" rx="2" fill="{color(n)}"/>')
-    text(590,294,15,'Less')
-    for i,c in enumerate(COLORS):
-        out.append(f'<rect x="{638+i*22}" y="281" width="17" height="14" rx="3" fill="{c}"/>')
-    text(800,294,15,'More')
-    return '\n'.join(out+['</svg>',''])
+def render(weeks, end):
+    bars = []
+    for i, count in enumerate(weeks):
+        h = max(3, round(41*count/max(1, max(weeks))))
+        fill = '#67ffca' if count else '#34454d'
+        bars.append(f'<rect x="{385+i*14}" y="{399-h}" width="9" height="{h}" fill="{fill}"/>')
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="430" viewBox="0 0 1160 430">
+<title>Nukala Devi Sai Ganesh · {sum(weeks):,} GitHub contributions in 52 weeks through {end}</title>
+<defs>
+  <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+    <circle cx="1" cy="1" r="1" fill="#29413e"/>
+  </pattern>
+  <radialGradient id="glow">
+    <stop stop-color="#113c34"/><stop offset="1" stop-color="#090e13"/>
+  </radialGradient>
+</defs>
+<rect width="1160" height="430" rx="20" fill="#090e13"/>
+<ellipse cx="910" cy="169" rx="247" ry="165" fill="url(#glow)"/>
+<rect x="680" y="18" width="460" height="300" fill="url(#grid)"/>
+<path d="M714 53v-15h15 M1091 38h15v15 M714 281v15h15 M1091 296h15v-15" stroke="#5b897e" fill="none" stroke-width="2"/>
+<g fill="#09201f" stroke-width="1.45">
+{knot()}
+</g>
+<g font-family="DejaVu Sans Mono, monospace" fill="#65fac6">
+  <text x="48" y="64" font-size="23" font-weight="bold">gnshx@github ~ $ <tspan fill="#c1ced6">whoami</tspan></text>
+  <rect x="377" y="46" width="12" height="22"/>
+  <text x="44" y="147" font-family="DejaVu Sans, sans-serif" font-size="49" font-weight="bold" letter-spacing="-1.8" fill="#f1f7f9">Nukala Devi Sai Ganesh</text>
+  <text x="48" y="206" font-size="25">Distributed systems / ML infrastructure</text>
+  <text x="48" y="263" font-size="21" fill="#aabcc7">IIT Bhilai  ·  CSE  ·  Class of 2027</text>
+  <path d="M48 332H1112" stroke="#28343c" stroke-width="2"/>
+  <text x="48" y="391" font-size="26" font-weight="bold">{sum(weeks):,}</text>
+  <text x="151" y="390" font-size="17" fill="#b1c4cc">contributions / 52w</text>
+</g>
+{''.join(bars)}
+</svg>
+'''
 
 
 if __name__ == '__main__':
-    request = Request('https://github.com/users/gnshx/contributions', headers={'Accept-Language':'en-US'})
+    request = Request('https://github.com/users/gnshx/contributions', headers={'Accept-Language': 'en-US'})
     with urlopen(request, timeout=30) as response:
         weeks, end = weekly_counts(response.read().decode())
-    for theme in ('dark','light'):
-        Path(f'assets/activity-{theme}.svg').write_text(render(weeks,end,theme=='dark'))
+    Path('assets/profile.svg').write_text(render(weeks, end))
