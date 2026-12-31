@@ -1,5 +1,6 @@
-<h1 align="center">Nukala Devi Sai Ganesh</h1>
-<p align="center"><strong>Software Engineering · AI Systems · Distributed Infrastructure</strong><br>IIT Bhilai · Computer Science &amp; Engineering · Class of 2027</p>
+<p align="center">
+  <img src="./assets/banner.svg" width="100%" alt="GANESH NDS (@gnshx) — Software Engineering · AI Systems · Distributed Infrastructure · IIT Bhilai · CSE '27">
+</p>
 <p align="center">
   <a href="https://nds-ganesh.vercel.app">Portfolio</a> ·
   <a href="https://www.linkedin.com/in/devi-sai-ganesh-nukala-186a45365/">LinkedIn</a> ·
